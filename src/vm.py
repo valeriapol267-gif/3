@@ -1,8 +1,10 @@
 """Интерпретатор варианта 22 с единой памятью команд и данных."""
 
+from math import sqrt
+
 from decoder import command_for, decode_instruction
 from memory import ZERO, ExecutionError, Memory
-from spec import LOAD_CONST, READ_MEM, WRITE_MEM, AssemblyError
+from spec import LOAD_CONST, READ_MEM, SQRT, WRITE_MEM, AssemblyError
 
 
 class VirtualMachine:
@@ -20,6 +22,7 @@ class VirtualMachine:
             LOAD_CONST: self.load_constant,
             READ_MEM: self.read_memory,
             WRITE_MEM: self.write_memory,
+            SQRT: self.square_root,
         }
 
     def load_constant(self, instruction):
@@ -35,6 +38,15 @@ class VirtualMachine:
         """Выполняет M[M[B]] = M[C]."""
         target = self.memory.read(instruction["B"])
         self.memory.write(target, self.memory.read(instruction["C"]))
+
+    def square_root(self, instruction):
+        """Выполняет M[M[C]] = sqrt(M[M[B]]) без округления до целого."""
+        source = self.memory.read(instruction["B"])
+        target = self.memory.read(instruction["C"])
+        value = self.memory.read(source)
+        if value < ZERO:
+            raise ExecutionError("sqrt не определён для отрицательного числа")
+        self.memory.write(target, sqrt(value))
 
     def fetch(self):
         """Читает текущие байты команды из общей памяти и декодирует их."""
