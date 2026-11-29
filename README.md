@@ -1,6 +1,6 @@
 # Ассемблер и интерпретатор УВМ — вариант 22
 
-Практическая работа № 3. Реализованы этапы 1–4.
+Практическая работа № 3. Реализованы этапы 1–5.
 Ассемблер переводит алгебраический язык в машинный код.
 Интерпретатор выполняет код и сохраняет выбранную область памяти в XML.
 
@@ -22,7 +22,7 @@ py -m unittest discover -s tests -v
 py -m flake8 --max-line-length=79 --max-complexity=10 src tests
 ```
 
-Ожидается 41 тест с результатом OK и отсутствие замечаний flake8.
+Ожидаются 44 теста с результатом OK и отсутствие замечаний flake8.
 Для тестов PYTHONPATH задаётся заново в каждом новом терминале.
 Бинарные файлы и XML-дампы сохраняются в output/, исключённую из Git.
 
@@ -187,6 +187,53 @@ Get-Content output/sqrt.xml
 </memory>
 ```
 
+## Этап 5: три вектора длины 6
+
+Каждая программа создаёт шесть чисел по адресам 1000–1005
+и заменяет каждое число его квадратным корнем в той же ячейке.
+Ячейка 500 служит указателем одновременно на источник и назначение.
+Код занимает 0–137; указатель и вектор с ним не пересекаются.
+
+| Пример | Исходный вектор | Ожидаемый вектор |
+|---|---|---|
+| vector_squares | [0, 1, 4, 9, 16, 25] | [0.0, 1.0, 2.0, 3.0, 4.0, 5.0] |
+| vector_larger | [36, 49, 64, 81, 100, 144] | [6.0, 7.0, 8.0, 9.0, 10.0, 12.0] |
+| vector_fractional | [2, 3, 5, 10, 50, 1073741823] | Дробные корни, XML ниже. |
+
+```powershell
+py src/main.py -i examples/vector_squares.asm -o output/squares.bin
+py src/interpreter.py -i output/squares.bin -o output/squares.xml --start 1000 --end 1005
+Get-Content output/squares.xml
+
+py src/main.py -i examples/vector_larger.asm -o output/larger.bin
+py src/interpreter.py -i output/larger.bin -o output/larger.xml --start 1000 --end 1005
+Get-Content output/larger.xml
+
+py src/main.py -i examples/vector_fractional.asm -o output/fractional.bin
+py src/interpreter.py -i output/fractional.bin -o output/fractional.xml --start 1000 --end 1005
+Get-Content output/fractional.xml
+```
+
+Каждый бинарный файл занимает 138 байт, выполняются 18 команд.
+В XML адресам 1000–1005 соответствуют значения в порядке таблицы.
+Для третьего примера ожидается:
+
+```xml
+<?xml version='1.0' encoding='utf-8'?>
+<memory start="1000" end="1005">
+  <cell address="1000">1.4142135623730951</cell>
+  <cell address="1001">1.7320508075688772</cell>
+  <cell address="1002">2.23606797749979</cell>
+  <cell address="1003">3.1622776601683795</cell>
+  <cell address="1004">7.0710678118654755</cell>
+  <cell address="1005">32767.99998474121</cell>
+</memory>
+```
+
+Дробные корни представлены приближённо числами float.
+Тесты проверяют все шесть результатов с assertAlmostEqual,
+а также размер программы, число команд и сохранность кода.
+
 ## Модули и функции
 
 - spec.py: Field и Command описывают поля и команды;
@@ -212,6 +259,7 @@ Get-Content output/sqrt.xml
   run выполняет программу и сохраняет дамп; main обрабатывает ошибки.
 - tests/: тесты синтаксиса, точных байтов, CLI, общей памяти и примеров.
   Вспомогательные assemble и execute в test_vm.py собирают и запускают код.
+  check_vector в test_vectors.py собирает пример и проверяет его результаты.
 - examples/: демонстрационные исходники на алгебраическом языке.
 - run.bat: запуск ассемблера через py с передачей аргументов.
 
