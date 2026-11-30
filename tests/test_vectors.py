@@ -19,8 +19,8 @@ class VectorTests(unittest.TestCase):
         machine.run()
         for address, value in enumerate(expected, start=1000):
             with self.subTest(address=address):
-                self.assertAlmostEqual(machine.memory.read(address), value)
-                self.assertIs(type(machine.memory.read(address)), float)
+                self.assertEqual(machine.memory.read(address), value)
+                self.assertIs(type(machine.memory.read(address)), int)
         self.assertEqual(machine.memory.read_bytes(0, len(code)), code)
         self.assertEqual((machine.pc, machine.steps), (138, 18))
 
@@ -32,10 +32,6 @@ class VectorTests(unittest.TestCase):
         """Второй набор квадратов даёт другой вектор результатов."""
         self.check_vector("vector_larger", [6, 7, 8, 9, 10, 12])
 
-    def test_fractional_roots(self):
-        """Проверяются дробные корни, включая максимальную константу."""
-        self.check_vector("vector_fractional", [
-            1.4142135623730951, 1.7320508075688772,
-            2.23606797749979, 3.1622776601683795,
-            7.0710678118654755, 32767.99998474121,
-        ])
+    def test_non_square_roots(self):
+        """Неполные квадраты дают целые корни с округлением вниз."""
+        self.check_vector("vector_fractional", [1, 1, 2, 3, 7, 32767])
