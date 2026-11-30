@@ -1,6 +1,6 @@
 """Интерпретатор варианта 22 с единой памятью команд и данных."""
 
-from math import sqrt
+from math import isqrt
 
 from decoder import command_for, decode_instruction
 from memory import ZERO, ExecutionError, Memory
@@ -40,13 +40,15 @@ class VirtualMachine:
         self.memory.write(target, self.memory.read(instruction["C"]))
 
     def square_root(self, instruction):
-        """Выполняет M[M[C]] = sqrt(M[M[B]]) без округления до целого."""
+        """Записывает целый квадратный корень с округлением вниз."""
         source = self.memory.read(instruction["B"])
         target = self.memory.read(instruction["C"])
         value = self.memory.read(source)
+        if type(value) is not int:
+            raise ExecutionError("Операнд sqrt должен быть целым")
         if value < ZERO:
             raise ExecutionError("sqrt не определён для отрицательного числа")
-        self.memory.write(target, sqrt(value))
+        self.memory.write(target, isqrt(value))
 
     def fetch(self):
         """Читает текущие байты команды из общей памяти и декодирует их."""
